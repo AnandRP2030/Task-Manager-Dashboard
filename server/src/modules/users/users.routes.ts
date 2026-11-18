@@ -7,4 +7,5 @@ const userRoutes = express.Router();
 userRoutes.post('/', createUser);
 userRoutes.get('/', getUsers);
 
+
 export default userRoutes;

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type Request, type Response } from 'express';
 import { STATUS_CODES, ERROR_CODES } from "../constants/constants.js";
 import pool from "../../db/pool.js";
+import { compressBrotli } from 'node:zlib/iter';
 
 const statusEnum = z.enum(['TODO', 'DOING', 'DONE']).default("TODO");
 
@@ -13,6 +14,10 @@ const taskSchema = z.object({
     status: statusEnum,
     userId: z.int().positive(),
     steps: z.array(z.string()).optional()
+});
+
+const updateStatusSchema = z.object({
+    newStatus: statusEnum
 });
 
 export const createTask = async (req: Request, res: Response) => {
@@ -33,7 +38,8 @@ export const createTask = async (req: Request, res: Response) => {
         await client.query('BEGIN');
 
         const taskQuery = `
-        INSERT INTO "Task" (title, description, "estimateMinutes", "taskLink", status, "userId")
+        INSERT INTO "Task" (title, description, "estimateMinutes", "taskLink", status, "u
+        serId")
         VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING *;`;
 
@@ -92,5 +98,207 @@ export const getAllTasks = async (req: Request, res: Response) => {
         return res.status(STATUS_CODES.SERVER_ERROR).json({
             error: "Failed to create task"
         });
+    }
+}
+
+export const getAllTasksWithSteps = async (req: Request, res: Response) => {
+    try {
+        const q = `
+            SELECT 
+                t.*,
+                COALESCE(
+                    json_agg(
+                        json_build_object(
+                            'id', s.id,
+                            'stepNumber', s."stepNumber",
+                            'content', s.content,
+                            'completed', s.completed
+                        ) ORDER BY s."stepNumber"
+                    ) FILTER (WHERE s.id IS NOT NULL),
+                    '[]'
+                ) AS steps
+            FROM "Task" t
+            LEFT JOIN "TaskStep" s ON s."taskId" = t.id
+            GROUP BY t.id
+            ORDER BY t."createdAt" DESC;
+        `;
+
+        const result = await pool.query(q);
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            message: "All tasks with nested steps",
+            data: result.rows
+        });
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: "Failed to fetch tasks with steps"
+        });
+    }
+};
+
+export const updateStatus = async (req: Request, res: Response) => {
+    try {
+        const taskId = Number(req.params.id);
+
+        if (isNaN(taskId) || taskId <= 0) {
+            return res.status(400).json({
+                message: "Invalid task ID, must be a positivie number."
+            });
+        }
+
+        const validation = updateStatusSchema.safeParse(req.body);
+
+        if (!validation.success) {
+            return res.status(STATUS_CODES.BAD_INPUT).json({
+                error: "Validation failed",
+                issues: validation.error.flatten()
+            });
+        }
+
+        const { newStatus } = validation.data;
+
+        const q = `UPDATE "Task"
+        SET status = $1, "updatedAt" = NOW()
+        WHERE id = $2
+        RETURNING *;`;
+
+        const updatedRow = await pool.query(q, [newStatus, taskId]);
+
+        const zero = 0;
+        if (updatedRow.rowCount === zero || updatedRow.rows.length === zero) {
+            return res.status(STATUS_CODES.NOT_FOUND).json({
+                message: "Row not found!"
+            });
+        }
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            data: updatedRow.rows[0],
+            message: "Task status changed"
+        });
+
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: e
+        });
+    }
+}
+
+export const deleteTaskStep = async (req: Request, res: Response) => {
+    try {
+        const taskStepId = req.params.id;
+        if (!taskStepId) {
+            return res.status(400).json({
+                message: "Task Step id is required"
+            });
+        }
+
+        const q = `DELETE FROM "TaskStep" 
+        WHERE id = $1
+        RETURNING *;`;
+
+        const deletedStep = await pool.query(q, [taskStepId]);
+
+        const zeroNum = 0;
+        if (deletedStep.rows.length === zeroNum) {
+            return res.status(STATUS_CODES.NOT_FOUND).json({
+                message: "Task step is not found."
+            });
+        }
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            message: "Task step is deleted."
+        });
+
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: e
+        });
+    }
+}
+
+export const deleteTask = async (req: Request, res: Response) => {
+    try {
+        const taskId = req.params.id;
+        if (!taskId) {
+            return res.status(400).json({
+                message: "Task Step id is required"
+            });
+        }
+
+        const q = `DELETE FROM "Task" 
+        WHERE id = $1
+        RETURNING *;`;
+
+        const deletedStep = await pool.query(q, [taskId]);
+
+        const zeroNum = 0;
+        if (deletedStep.rows.length === zeroNum) {
+            return res.status(STATUS_CODES.NOT_FOUND).json({
+                message: "Task is not found."
+            });
+        }
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            message: "Task is deleted."
+        });
+
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: e
+        });
+    }
+}
+
+export const toggleATaskStep = async (req: Request, res: Response) => {
+    try {
+        const taskId = Number(req.params.taskId);
+        if (isNaN(taskId) || taskId < 0) {
+            return res.status(STATUS_CODES.BAD_INPUT).json({
+                message: "Invalid task Id"
+            })
+        }
+
+        const stepId = Number(req.params.stepId);
+        if (isNaN(stepId) || stepId < 0) {
+            return res.status(STATUS_CODES.BAD_INPUT).json({
+                message: "Invalid step id"
+            })
+        }
+
+        const complatedStatus = req.body.status;
+
+        if (complatedStatus !== true || complatedStatus !== false) {
+            return res.status(STATUS_CODES.BAD_INPUT).json({
+                message: "Invalid completed status."
+            });
+        }
+
+        const q = `UPDATE "TaskStep"
+        SET "completed" = $1, "updatedAt" = NOW()
+        WHERE id = $2 AND taskId = $3 
+        RETURNING *;`;
+
+        const updatedStep = await pool.query(q, [complatedStatus, stepId, taskId]);
+
+        if (updatedStep.rowCount === 0) {
+            return res.status(STATUS_CODES.NOT_FOUND).json({
+                message: "Step not found"
+            });
+        }
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            message: "Task step status updated",
+            data: updatedStep.rows[0]
+        });
+
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: e
+        })
     }
 }
