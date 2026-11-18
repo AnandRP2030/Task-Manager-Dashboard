@@ -1,4 +1,4 @@
-import { createTask, deleteTask, deleteTaskStep, getAllTasks, getAllTasksWithSteps, updateStatus } from "./tasks.controller.js";
+import { createTask, deleteTask, deleteTaskStep, getAllTasks, getAllTasksWithSteps, toggleATaskStep, updateStatus } from "./tasks.controller.js";
 import express from 'express';
 
 const taskRoutes = express.Router();
@@ -9,6 +9,6 @@ taskRoutes.get('/with-steps', getAllTasksWithSteps);
 taskRoutes.patch('/:id/status', updateStatus);
 taskRoutes.delete('/:id', deleteTask);
 taskRoutes.delete('/:id/task-step', deleteTaskStep);
-taskRoutes.patch('/:taskId/step/:stepId', deleteTaskStep);
+taskRoutes.patch('/:taskId/toggleStep/:stepId', toggleATaskStep);
 
 export default taskRoutes;

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { type Request, type Response } from 'express';
 import { STATUS_CODES, ERROR_CODES } from "../constants/constants.js";
 import pool from "../../db/pool.js";
-import { compressBrotli } from 'node:zlib/iter';
 
 const statusEnum = z.enum(['TODO', 'DOING', 'DONE']).default("TODO");
 
@@ -38,8 +37,7 @@ export const createTask = async (req: Request, res: Response) => {
         await client.query('BEGIN');
 
         const taskQuery = `
-        INSERT INTO "Task" (title, description, "estimateMinutes", "taskLink", status, "u
-        serId")
+        INSERT INTO "Task" (title, description, "estimateMinutes", "taskLink", status, "userId")
         VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING *;`;
 
@@ -271,15 +269,15 @@ export const toggleATaskStep = async (req: Request, res: Response) => {
 
         const complatedStatus = req.body.status;
 
-        if (complatedStatus !== true || complatedStatus !== false) {
+        if (typeof complatedStatus !== "boolean") {
             return res.status(STATUS_CODES.BAD_INPUT).json({
-                message: "Invalid completed status."
+                message: "Invalid completed status. Must be a true of false."
             });
         }
 
         const q = `UPDATE "TaskStep"
         SET "completed" = $1, "updatedAt" = NOW()
-        WHERE id = $2 AND taskId = $3 
+        WHERE id = $2 AND "taskId" = $3 
         RETURNING *;`;
 
         const updatedStep = await pool.query(q, [complatedStatus, stepId, taskId]);
