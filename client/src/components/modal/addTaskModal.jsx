@@ -6,13 +6,12 @@ import './modal.css';
 
 export const AddTaskModal = ({ onClose, addTask, currStage }) => {
     const [titleError, setTitleError] = useState("");
-
     const [task, setTask] = useState({
         title: '',
         description: '',
         estimate: '',
         taskLink: '',
-        steps: [], 
+        steps: [],
         currStep: '',
         currStage: currStage
     });
@@ -34,7 +33,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
     }
 
     const handleChanges = (e) => {
-        const {name, value} = e.target;
+        const { name, value } = e.target;
 
         setTask(prev => ({
             ...prev,
@@ -42,15 +41,49 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
         }));
     }
 
-    const handleAddTask = () => {
+    const handleAddTask = async () => {
         if (!task.title.trim()) {
             setTitleError("Title is required.");
             alert("Title is required.")
             return;
         }
-        
-        addTask(task);
-        resetFields();
+
+        const payload = {
+            title: task.title.trim(),
+            description: task.description || undefined,
+            taskLink: task.taskLink || undefined,
+            status: task.currStage || 'TODO',
+            userId: 1,
+            steps: task.steps
+        };
+
+        const res = await sendTaskToServer(payload);
+
+        if (res.ok) {
+            const data = await res.json();
+            addTask(data.data);
+            resetFields();
+
+        } else {
+            console.error("Server error on creating task", res);
+        }
+    }
+
+    const sendTaskToServer = async (payload) => {
+        try {
+            const res = await fetch('/api/tasks', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            return res;
+
+        } catch (error) {
+            console.log("Error on sendTaskToServer: ", error);
+        }
     }
 
     const resetFields = () => {
@@ -59,7 +92,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
             description: '',
             estimate: '',
             taskLink: '',
-            steps: [], 
+            steps: [],
             currStep: '',
             currStage: currStage
         });
@@ -195,7 +228,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
                             >
                                 + Add Step
                             </button>
-                            
+
                         </div>
 
 

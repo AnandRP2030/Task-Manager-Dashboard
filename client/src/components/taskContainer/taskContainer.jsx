@@ -32,14 +32,12 @@ export const TaskContainer = (props) => {
                 </div> :
 
                 <div className="task-cards-container">
-
                     {
-                        tasks.filter((task) => task.currStage === stage)
-                        .map((task) => (
-                            <TaskCard key={task.id} task={task}/>
-                        ))
+                        tasks.filter((task) => task.status === stage)
+                            .map((task) => (
+                                <TaskCard key={task.id} task={task} />
+                            ))
                     }
-                    
                 </div>
             }
 

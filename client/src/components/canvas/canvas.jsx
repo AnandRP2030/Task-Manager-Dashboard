@@ -37,14 +37,13 @@ const taskUIArray = [
         headerIcon: faCircleCheck,
         color: "var(--done)",
         stage: TASK_STATUS.DONE
-    },
+    }
 ]
 
-export const Canvas = ({openModal, tasks}) => {
-
+export const Canvas = ({ openModal, tasks }) => {
     return (
         <div className="canvas">
-            {taskUIArray.map((taskUI) => <TaskContainer tasks={tasks} openModal={openModal} key={taskUI.id} taskUI={taskUI}/>)}
+            {taskUIArray.map((taskUI) => <TaskContainer tasks={tasks} openModal={openModal} key={taskUI.id} taskUI={taskUI} />)}
         </div>
     )
 }

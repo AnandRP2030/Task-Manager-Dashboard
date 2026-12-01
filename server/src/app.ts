@@ -6,6 +6,10 @@ const app = express();
 
 app.use(express.json());
 
+app.get('/', (req, res) => {
+    res.send('hey')
+})
+
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'OK',

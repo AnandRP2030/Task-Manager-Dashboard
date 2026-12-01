@@ -1,17 +1,33 @@
 import { Canvas } from "../components/canvas/canvas";
 import { Header } from "../components/header/header";
 import { useEffect, useState } from "react";
-import { SHORTCUTS } from "../constants/shortcuts"; 
+import { SHORTCUTS } from "../constants/shortcuts";
 import { AddTaskModal } from "../components/modal/addTaskModal";
 import "./dashboard.css";
-
-let currStage = "";
 
 export const Dashboard = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [tasks, setTasks] = useState([]);
-    useEffect(() => { 
+    const [currStage, setCurrStage] = useState("");
 
+    useEffect(() => {
+        const fetchTasks = async () => {
+            try {
+                const res = await fetch('/api/tasks/with-steps');
+                const data = await res.json();
+                if (res.ok) {
+                    setTasks(data.data);
+                }
+
+            } catch (error) {
+                console.error("failed to fetch tasks", error);
+            }
+        };
+
+        fetchTasks();
+    }, []);
+
+    useEffect(() => {
         // Short keys implementation.
         const handleShortcut = (e) => {
             if (e.key === SHORTCUTS.ESCAPE && isModalOpen) {
@@ -38,16 +54,15 @@ export const Dashboard = () => {
 
     }, []);
 
-    
     const addTask = (newTask) => {
         setTasks((prevTask) => [...prevTask, newTask]);
     }
 
     const openModal = (stage) => {
-        currStage = stage;
+        setCurrStage(stage);
         setIsModalOpen(true);
     };
-    
+
     return (
         <div className="dashboard">
             <div className="header-container">
@@ -55,10 +70,10 @@ export const Dashboard = () => {
             </div>
 
             <div className="canvas-container">
-                <Canvas openModal={openModal} tasks={tasks}/>
+                <Canvas openModal={openModal} tasks={tasks} />
             </div>
 
-            {isModalOpen && <AddTaskModal currStage={currStage} onClose={() => setIsModalOpen(false)} addTask={addTask}/>}
+            {isModalOpen && <AddTaskModal currStage={currStage} onClose={() => setIsModalOpen(false)} addTask={addTask} />}
         </div>
     )
 }
