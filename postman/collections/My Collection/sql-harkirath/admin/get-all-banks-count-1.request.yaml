@@ -1,0 +1,14 @@
+$kind: http-request
+name: get-all-banks-count
+url: http://localhost:3000/api/admin/count-banks
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"no bank ac\",\r
+
+    \    \"email\": \"nobank@gmail.com\"\r
+
+    }"
+order: 2114

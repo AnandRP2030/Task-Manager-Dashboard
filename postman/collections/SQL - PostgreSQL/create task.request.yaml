@@ -1,0 +1,32 @@
+$kind: http-request
+url: http://localhost:3000/api/tasks
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"title\": \"Build SQL API\",\r
+
+    \  \"description\": \"Learn pool and queries\",\r
+
+    \  \"estimateMinutes\": 90,\r
+
+    \  \"taskLink\": \"https://github.com\",\r
+
+    \  \"status\": \"TODO\",        // or 'DOING', 'DONE'\r
+
+    \  \"userId\": 1,             // which user owns this task\r
+
+    \  \"steps\": [               // an array of step strings!\r
+
+    \    \"Configure pool.ts\",\r
+
+    \    \"Run schema.sql\",\r
+
+    \    \"Build endpoints\"\r
+
+    \  ]\r
+
+    }"
+settings: {}
+order: 1000

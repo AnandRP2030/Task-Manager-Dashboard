@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:3000/api/tasks/2/toggleStep/4
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"status\": false\r\n}"
+settings: {}
+order: 6000

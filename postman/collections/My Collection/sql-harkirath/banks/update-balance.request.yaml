@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:3000/api/banks/update-balance/8
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"newBalance\": 800\r\n}"
+order: 3000

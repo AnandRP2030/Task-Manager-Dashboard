@@ -1,0 +1,14 @@
+$kind: http-request
+url: http://localhost:3000/users/1
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"aravind\",\r
+
+    \    \"age\": 27\r
+
+    }"
+settings: {}
+order: 6000

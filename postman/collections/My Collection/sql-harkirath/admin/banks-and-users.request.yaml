@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:3000/api/admin/count-banks-users
+method: GET
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"no bank ac\",\r
+
+    \    \"email\": \"nobank@gmail.com\"\r
+
+    }"
+order: 3000

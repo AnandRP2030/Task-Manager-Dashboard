@@ -1,0 +1,8 @@
+$kind: http-request
+url: http://localhost:3000/api/tasks/1/status
+method: PATCH
+body:
+  type: json
+  content: "{\r\n    \"newStatus\": \"A\"\r\n}"
+settings: {}
+order: 5000
