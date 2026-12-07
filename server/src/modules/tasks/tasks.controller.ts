@@ -251,6 +251,36 @@ export const deleteTask = async (req: Request, res: Response) => {
     }
 }
 
+export const deleteAllTasksByUserId = async (req: Request, res: Response) => {
+    try {
+        const userId = Number(req.params.userId);
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return res.status(400).json({
+                message: "User id is invalid"
+            })
+        }
+
+        const q = `DELETE FROM "Task" WHERE "userId" = $1;`;
+
+        const result = await pool.query(q, [userId]);
+        if (result.rowCount === 0) {
+            return res.status(STATUS_CODES.SUCCESS).json({
+                message: "Tasks are not available"
+            });
+        }
+
+        return res.status(STATUS_CODES.SUCCESS).json({
+            message: "Tasks are deleted."
+        });
+
+    } catch (e) {
+        console.error(e);
+        return res.status(STATUS_CODES.SERVER_ERROR).json({
+            error: "Server error, Failed to delete task."
+        });
+    }
+}
+
 export const toggleATaskStep = async (req: Request, res: Response) => {
     try {
         const taskId = Number(req.params.taskId);

@@ -3,6 +3,7 @@ import { Header } from "../components/header/header";
 import { useEffect, useState } from "react";
 import { SHORTCUTS } from "../constants/shortcuts";
 import { AddTaskModal } from "../components/modal/addTaskModal";
+import { TASK_STATUS } from "../constants/taskStatus";
 import "./dashboard.css";
 
 export const Dashboard = () => {
@@ -41,6 +42,7 @@ export const Dashboard = () => {
             if (isTyping) return;
 
             if (e.key.toLowerCase() === SHORTCUTS.ADD_TASK && !isModalOpen) {
+                setCurrStage(TASK_STATUS.TODO);
                 setIsModalOpen(true);
             }
 
@@ -52,7 +54,7 @@ export const Dashboard = () => {
             window.removeEventListener('keydown', handleShortcut);
         }
 
-    }, []);
+    }, [isModalOpen]);
 
     const addTask = (newTask) => {
         setTasks((prevTask) => [...prevTask, newTask]);

@@ -12,8 +12,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
         estimate: '',
         taskLink: '',
         steps: [],
-        currStep: '',
-        currStage: currStage
+        currStep: ''
     });
 
     const addNewStep = () => {
@@ -52,18 +51,18 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
             title: task.title.trim(),
             description: task.description || undefined,
             taskLink: task.taskLink || undefined,
-            status: task.currStage || 'TODO',
+            status: currStage,
             userId: 1,
             steps: task.steps
         };
 
         const res = await sendTaskToServer(payload);
 
-        if (res.ok) {
+        if (res && res.ok) {
             const data = await res.json();
             addTask(data.data);
             resetFields();
-
+            onClose();
         } else {
             console.error("Server error on creating task", res);
         }
@@ -83,6 +82,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
 
         } catch (error) {
             console.log("Error on sendTaskToServer: ", error);
+            return null;
         }
     }
 
@@ -93,8 +93,7 @@ export const AddTaskModal = ({ onClose, addTask, currStage }) => {
             estimate: '',
             taskLink: '',
             steps: [],
-            currStep: '',
-            currStage: currStage
+            currStep: ''
         });
     }
 
